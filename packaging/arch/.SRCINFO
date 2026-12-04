@@ -34,6 +34,6 @@ pkgbase = mobility-print-linux
 	options = !debug
 	options = !lto
 	source = https://github.com/Jvr2022/mobility-print-linux/releases/download/v0.1.0/mobility-print-linux-0.1.0.tar.gz
-	sha256sums = f7f6fa95b00918924e591b378cf8f99c4a9dae3c5e1aeb44b6a8eb78d7bd9e99
+	sha256sums = 5362e22e400a9b6e56c433329bd27d0997b03c4c0aa76f06229d2cf96ce8a35e
 
 pkgname = mobility-print-linux

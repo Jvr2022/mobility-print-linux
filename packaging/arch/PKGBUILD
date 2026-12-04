@@ -18,7 +18,7 @@ optdepends=('avahi: local network printer discovery'
 # Rust's linker cannot read the GCC LTO objects built by ring.
 options=('!debug' '!lto')
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('f7f6fa95b00918924e591b378cf8f99c4a9dae3c5e1aeb44b6a8eb78d7bd9e99')
+sha256sums=('5362e22e400a9b6e56c433329bd27d0997b03c4c0aa76f06229d2cf96ce8a35e')
 
 prepare() {
     cd "$pkgname-$pkgver"

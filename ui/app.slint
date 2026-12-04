@@ -1,0 +1,483 @@
+import { AboutSlint } from "std-widgets.slint";
+import { CheckBoxTile, CheckState, Dialog, DropDownMenu, FilledButton, HorizontalDivider, IconButton,
+    LinearProgressIndicator, MaterialPalette, MaterialText, MaterialTypography, MaterialWindow,
+    MenuItem, ScrollView, TextButton, TextField, TonalButton } from "@material";
+import { Credentials, Heading, Notice, NoticeKind, Project, ProjectMark, SectionTitle,
+    SupportingText, SymbolTile } from "common.slint";
+import { PrinterManager, PrinterRow, JobRow } from "manager.slint";
+
+export { NoticeKind, PrinterRow, JobRow, MenuItem }
+
+export enum Page { manage, connect, printers, sign_in, finish }
+
+export struct PrinterChoice {
+    name: string,
+    description: string,
+    selected: bool,
+    installed: bool,
+}
+
+export component MainWindow inherits MaterialWindow {
+    title: "Mobility Print";
+    icon: Project.logo;
+    preferred-width: 860px;
+    preferred-height: 580px;
+    min-width: 690px;
+    min-height: 470px;
+    property <length> page_margin: root.width < 760px ? 20px : 24px;
+    property <length> workspace_width: min(root.width - 2 * root.page_margin, 1120px);
+
+    in property <string> version;
+    in property <Page> page;
+    in property <bool> busy;
+    in property <bool> can_continue;
+    in property <string> activity;
+    in property <string> primary_label;
+    in property <string> notice;
+    in property <NoticeKind> notice_kind;
+    in property <string> test_notice;
+    in property <NoticeKind> test_kind;
+    in property <string> test_queue_name;
+    in property <bool> loaded;
+    in property <[PrinterRow]> printers;
+    in property <[JobRow]> jobs;
+    in property <string> selected_name;
+    in property <string> selected_description;
+    in property <string> selected_status;
+    in property <bool> selected_active;
+    in property <bool> selected_default;
+    in property <bool> selected_paused;
+    in property <bool> selected_accepting;
+    in_out property <string> setup_link;
+    in property <bool> private_invitation;
+    in property <[PrinterChoice]> choices;
+    in property <string> selection_count;
+    in property <string> account_server;
+    in_out property <string> username;
+    in_out property <string> password;
+    in property <[MenuItem]> installed;
+    in_out property <int> test_printer;
+    in property <string> confirm_title;
+    in property <string> confirm_text;
+    in property <string> confirm_action;
+
+    callback next;
+    callback back;
+    callback clear_invitation;
+    callback select_choice(int, bool);
+    callback refresh;
+    callback select_printer(string);
+    callback make_default;
+    callback toggle_pause;
+    callback remove_printer;
+    callback test_page;
+    callback sign_in(int);
+    callback cancel_job(int);
+    callback confirm;
+    public function open_confirmation() { confirmation.show(); }
+    property <int> link_focus;
+    property <int> username_focus;
+    property <int> password_focus;
+    property <bool> project_link_failed;
+    public function focus_link() { root.link_focus += 1; }
+    public function focus_username() { root.username_focus += 1; }
+    public function focus_password() { root.password_focus += 1; }
+
+    VerticalLayout {
+        Rectangle {
+            height: 64px;
+            HorizontalLayout {
+                width: root.workspace_width;
+                x: (parent.width - self.width) / 2;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    ProjectMark {}
+                }
+                MaterialText {
+                    text: "Mobility Print";
+                    style: MaterialTypography.title_medium;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if root.page == Page.manage : IconButton {
+                    icon: @image-url("icons/refresh.svg");
+                    tooltip: "Refresh printers";
+                    enabled: !root.busy;
+                    clicked => { root.refresh(); }
+                }
+                if root.page == Page.manage : FilledButton {
+                    text: "Add printer";
+                    icon: @image-url("icons/add.svg");
+                    enabled: !root.busy;
+                    clicked => { root.next(); }
+                }
+                IconButton {
+                    icon: @image-url("icons/info.svg");
+                    tooltip: "About Mobility Print";
+                    clicked => {
+                        root.project_link_failed = false;
+                        about.show();
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider {}
+        if root.busy : LinearProgressIndicator { indeterminate: true; }
+
+        if root.page == Page.manage : Rectangle {
+            vertical-stretch: 1;
+            VerticalLayout {
+                width: root.workspace_width;
+                x: (parent.width - self.width) / 2;
+                padding-top: 16px;
+                padding-bottom: root.page_margin;
+                spacing: 12px;
+                if root.activity != "" : SupportingText { text: root.activity; }
+                if root.notice != "" : Notice { message: root.notice; kind: root.notice_kind; }
+                PrinterManager {
+                    printers: root.printers;
+                    jobs: root.jobs;
+                    selected_name: root.selected_name;
+                    selected_description: root.selected_description;
+                    selected_status: root.selected_status;
+                    selected_active: root.selected_active;
+                    selected_default: root.selected_default;
+                    selected_paused: root.selected_paused;
+                    selected_accepting: root.selected_accepting;
+                    loaded: root.loaded;
+                    busy: root.busy;
+                    test_notice: root.selected_name == root.test_queue_name ? root.test_notice : "";
+                    test_kind: root.test_kind;
+                    select_printer(name) => { root.select_printer(name); }
+                    make_default => { root.make_default(); }
+                    toggle_pause => { root.toggle_pause(); }
+                    remove_printer => { root.remove_printer(); }
+                    test_page => { root.test_page(); }
+                    sign_in(id) => { root.sign_in(id); }
+                    cancel_job(id) => { root.cancel_job(id); }
+                }
+            }
+        }
+
+        if root.page != Page.manage : Rectangle {
+            Rectangle {
+                width: min(root.workspace_width, 592px);
+                height: min(wizard.preferred-height + divider.height + actions.height, parent.height - 2 * root.page_margin);
+                y: root.page_margin;
+                border-radius: 20px;
+                background: MaterialPalette.surface_container_lowest;
+                clip: true;
+
+                VerticalLayout {
+                    wizard_scroll := ScrollView {
+                        property <Page> displayed_page: root.page;
+                        changed displayed_page => { self.content_y = 0px; }
+                        horizontal_scrollbar_policy: always_off;
+                        content_width: self.visible_width;
+                        content_height: wizard.preferred-height;
+
+                        wizard := VerticalLayout {
+                            width: wizard_scroll.visible_width;
+                            padding: 24px;
+                            padding-right: 18px;
+                            spacing: 20px;
+
+                            VerticalLayout {
+                                spacing: 6px;
+                                Heading {
+                                    text: root.page == Page.connect ? "Add a printer" :
+                                        root.page == Page.printers ? "Select printers" :
+                                        root.page == Page.sign_in ? "Sign in to your school" : "Printers added";
+                                }
+                                SupportingText {
+                                    text: root.page == Page.connect ? "Paste the setup link from your school or organization." :
+                                        root.page == Page.printers ? "Choose the printers to install on this computer." :
+                                        root.page == Page.sign_in ? "Use the account you normally print with." :
+                                        "You can now select these printers from any app’s print dialog.";
+                                }
+                            }
+
+                            if root.page == Page.connect : VerticalLayout {
+                                spacing: 8px;
+                                if root.private_invitation : Rectangle {
+                                    border-radius: 12px;
+                                    background: MaterialPalette.surface_container_low;
+                                    HorizontalLayout {
+                                        padding: 8px;
+                                        spacing: 10px;
+                                        SymbolTile { icon: @image-url("icons/link.svg"); size: 40px; }
+                                        MaterialText {
+                                            text: "Cloud Print invitation";
+                                            style: MaterialTypography.title_small;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        TextButton {
+                                            text: "Clear link";
+                                            enabled: !root.busy;
+                                            clicked => { root.clear_invitation(); }
+                                        }
+                                    }
+                                }
+                                if !root.private_invitation : TextField {
+                                    property <int> focus_request: root.link_focus;
+                                    init => { self.focus(); }
+                                    changed focus_request => { self.focus(); }
+                                    label: "Setup link";
+                                    text <=> root.setup_link;
+                                    enabled: !root.busy;
+                                    accepted => { if root.can_continue { root.next(); } }
+                                }
+                                if !root.private_invitation : SupportingText {
+                                    text: "Leave this blank to look for printers on the school network.";
+                                }
+                            }
+
+                            if root.page == Page.printers : Rectangle {
+                                border-radius: 16px;
+                                background: MaterialPalette.surface_container_low;
+                                clip: true;
+                                VerticalLayout {
+                                    for choice[index] in root.choices : VerticalLayout {
+                                        if index > 0 : HorizontalDivider {}
+                                        CheckBoxTile {
+                                            text: choice.name;
+                                            supporting_text: choice.installed ? "Already installed" : choice.description;
+                                            check_state: choice.selected || choice.installed ? CheckState.checked : CheckState.unchecked;
+                                            enabled: !root.busy && !choice.installed;
+                                            checked_state_changed(state) => {
+                                                root.select_choice(index, state == CheckState.checked);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if root.page == Page.sign_in : Credentials {
+                                server: root.account_server;
+                                enabled: !root.busy && root.can_continue;
+                                username_focus: root.username_focus;
+                                password_focus: root.password_focus;
+                                username <=> root.username;
+                                password <=> root.password;
+                                accepted => { if root.can_continue { root.next(); } }
+                            }
+
+                            if root.page == Page.finish : VerticalLayout {
+                                spacing: 12px;
+                                for printer in root.installed : Notice {
+                                    message: printer.text;
+                                    kind: NoticeKind.success;
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    if root.installed.length > 1 : DropDownMenu {
+                                        label: "Test printer";
+                                        items: root.installed;
+                                        current_index <=> root.test_printer;
+                                        enabled: !root.busy;
+                                        horizontal-stretch: 1;
+                                    }
+                                    TonalButton {
+                                        text: "Print test page";
+                                        enabled: !root.busy && root.test_printer >= 0;
+                                        clicked => { root.test_page(); }
+                                    }
+                                    if root.installed.length <= 1 : Rectangle { horizontal-stretch: 1; }
+                                }
+                            }
+
+                            if root.activity != "" : SupportingText { text: root.activity; }
+                            if root.test_notice != "" : Notice { message: root.test_notice; kind: root.test_kind; }
+                            if root.notice != "" : Notice { message: root.notice; kind: root.notice_kind; }
+                        }
+                    }
+
+                    divider := HorizontalDivider {}
+                    actions := Rectangle {
+                        height: 64px;
+                        HorizontalLayout {
+                            padding-left: 24px;
+                            padding-right: 24px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            spacing: 8px;
+                            if root.page != Page.finish : TextButton {
+                                text: root.page == Page.connect ? "Back to printers" : "Back";
+                                enabled: !root.busy;
+                                clicked => { root.back(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            if root.page == Page.printers : SupportingText {
+                                text: root.selection_count;
+                                vertical-alignment: center;
+                            }
+                            FilledButton {
+                                text: root.primary_label;
+                                enabled: root.can_continue;
+                                clicked => { root.next(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    confirmation := Dialog {
+        width: root.width;
+        height: root.height;
+        title: root.confirm_title;
+        actions: [root.confirm_action];
+        default_action_text: "Keep";
+        SupportingText { text: root.confirm_text; min-width: 290px; max-width: 350px; }
+        action_clicked => { confirmation.close(); root.confirm(); }
+        default_action_clicked => { confirmation.close(); }
+    }
+
+    about := Dialog {
+        width: root.width;
+        height: root.height;
+        actions: ["Open on GitHub"];
+        default_action_text: "Close";
+        VerticalLayout {
+            min-width: 320px;
+            max-width: 340px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                ProjectMark { size: 48px; }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 3px;
+                    SectionTitle { text: "Mobility Print for Linux"; }
+                    SupportingText { text: "Version " + root.version; }
+                }
+            }
+            HorizontalDivider {}
+            SupportingText { text: Project.repository; }
+            if root.project_link_failed : Notice {
+                message: "Could not open a browser. Use the project address above.";
+                kind: NoticeKind.error;
+            }
+            AboutSlint {}
+        }
+        action_clicked => {
+            root.project_link_failed = !Platform.open-url("https://" + Project.repository);
+        }
+        default_action_clicked => { about.close(); }
+    }
+}
+
+export component SignInWindow inherits MaterialWindow {
+    title: "Mobility Print Sign In";
+    icon: Project.logo;
+    preferred-width: 448px;
+    preferred-height: root.show_form ? 402px : 218px;
+    min-width: 410px;
+    min-height: root.show_form ? 340px : 190px;
+    property <bool> compact_form: root.show_form && root.height < 370px;
+
+    in property <string> heading;
+    in property <string> queue;
+    in property <string> notice;
+    in property <NoticeKind> notice_kind;
+    in property <bool> show_form: true;
+    in property <bool> submitting;
+    in property <bool> waiting;
+    in property <string> dismiss_label: "Cancel";
+    in_out property <string> username;
+    in_out property <string> password;
+    callback submit;
+    callback dismiss;
+    property <int> username_focus;
+    property <int> password_focus;
+    public function focus_username() { root.username_focus += 1; }
+    public function focus_password() { root.password_focus += 1; }
+    public function focus_dismiss() { status_keys.focus(); }
+
+    status_keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key_pressed(event) => {
+            if !root.show_form && (event.text == Key.Return || event.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        auth_scroll := ScrollView {
+            horizontal_scrollbar_policy: always_off;
+            content_width: self.visible_width;
+            content_height: body.preferred-height;
+            body := VerticalLayout {
+                width: auth_scroll.visible_width;
+                padding-left: 24px;
+                padding-right: 18px;
+                padding-top: root.show_form && !root.compact_form ? 24px : 16px;
+                padding-bottom: root.compact_form ? 6px : 12px;
+                spacing: root.compact_form ? 8px : 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        ProjectMark { size: 44px; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        alignment: center;
+                        SectionTitle {
+                            text: root.heading;
+                            style: MaterialTypography.title_large;
+                            font-weight: 600;
+                            wrap: word-wrap;
+                        }
+                        SupportingText { text: root.queue; }
+                    }
+                }
+                if root.show_form : Credentials {
+                    enabled: !root.submitting;
+                    username_focus: root.username_focus;
+                    password_focus: root.password_focus;
+                    username <=> root.username;
+                    password <=> root.password;
+                    accepted => { if !root.submitting { root.submit(); } }
+                }
+                if root.submitting || root.waiting : LinearProgressIndicator { indeterminate: true; }
+                if root.notice != "" : Notice { message: root.notice; kind: root.notice_kind; }
+            }
+        }
+        HorizontalDivider {}
+        Rectangle {
+            height: 64px;
+            background: MaterialPalette.surface_container_low;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                Rectangle { horizontal-stretch: 1; }
+                TextButton {
+                    text: root.dismiss_label;
+                    enabled: !root.submitting;
+                    clicked => { root.dismiss(); }
+                }
+                if root.show_form : FilledButton {
+                    text: root.submitting ? "Signing in…" : "Sign in";
+                    enabled: !root.submitting;
+                    clicked => { root.submit(); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,137 @@
+import { Icon, MaterialPalette, MaterialText, MaterialTypography, TextField } from "@material";
+import { Palette } from "std-widgets.slint";
+
+export enum NoticeKind { info, success, error }
+
+export global Project {
+    out property <image> logo: Palette.color-scheme == ColorScheme.dark
+        ? @image-url("../docs/images/logo-dark.svg")
+        : @image-url("../docs/images/logo.svg");
+    out property <string> repository: "github.com/Jvr2022/mobility-print-linux";
+}
+
+export component ProjectMark inherits Image {
+    in property <length> size: 36px;
+    width: root.size;
+    height: root.size;
+    source: Project.logo;
+}
+
+export component Heading inherits MaterialText {
+    style: MaterialTypography.headline_medium;
+    font-weight: 600;
+    wrap: word-wrap;
+    overflow: clip;
+    accessible-role: text;
+    accessible-label: self.text;
+}
+
+export component SectionTitle inherits MaterialText {
+    style: MaterialTypography.title_medium;
+    accessible-role: text;
+    accessible-label: self.text;
+}
+
+export component SupportingText inherits MaterialText {
+    color: MaterialPalette.on_surface_variant;
+    font-weight: 400;
+    wrap: word-wrap;
+    overflow: clip;
+}
+
+export component SymbolTile inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 44px;
+    in property <bool> emphasized;
+    width: root.size;
+    height: root.size;
+    border-radius: 14px;
+    background: root.emphasized ? MaterialPalette.primary_container : MaterialPalette.surface_container_high;
+    Icon {
+        source: root.icon;
+        colorize: root.emphasized ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> message;
+    in property <NoticeKind> kind;
+    border-radius: 12px;
+    background: kind == NoticeKind.error ? MaterialPalette.error_container :
+        kind == NoticeKind.success ? MaterialPalette.primary_container : MaterialPalette.surface_container_high;
+    accessible-role: text;
+    accessible-label: root.message;
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        if root.kind == NoticeKind.success : VerticalLayout {
+            alignment: start;
+            Icon { source: @image-url("icons/check_circle.svg"); colorize: MaterialPalette.on_primary_container; }
+        }
+        SupportingText {
+            text: root.message;
+            color: root.kind == NoticeKind.error ? MaterialPalette.on_error_container :
+                root.kind == NoticeKind.success ? MaterialPalette.on_primary_container : MaterialPalette.on_surface;
+        }
+    }
+}
+
+export component StatusPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> highlighted;
+    border-radius: 999px;
+    background: root.highlighted ? MaterialPalette.secondary_container : MaterialPalette.surface_container_high;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        MaterialText {
+            text: root.text;
+            style: MaterialTypography.label_medium;
+            color: root.highlighted ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+        }
+    }
+}
+
+export component Credentials {
+    in property <string> server;
+    in property <bool> enabled;
+    in property <int> username_focus;
+    in property <int> password_focus;
+    in_out property <string> username;
+    in_out property <string> password;
+    callback accepted;
+    property <bool> reveal_password;
+
+    changed username_focus => { user.focus(); }
+    changed password_focus => { secret.focus(); }
+    changed password => { if root.password == "" { root.reveal_password = false; } }
+    init => {
+        if root.password_focus > 0 { secret.focus(); }
+        else { user.focus(); }
+    }
+
+    VerticalLayout {
+        spacing: 12px;
+        if root.server != "" : SupportingText { text: root.server; }
+        user := TextField {
+            label: "Username";
+            text <=> root.username;
+            enabled: root.enabled;
+            accepted => { secret.focus(); }
+        }
+        secret := TextField {
+            label: "Password";
+            protected_value: true;
+            input-type: root.reveal_password ? InputType.text : InputType.password;
+            trailing-icon: root.reveal_password ? @image-url("icons/visibility_off.svg") : @image-url("icons/visibility.svg");
+            trailing-icon-tooltip: root.reveal_password ? "Hide password" : "Show password";
+            text <=> root.password;
+            enabled: root.enabled;
+            trailing_icon_clicked => { root.reveal_password = !root.reveal_password; }
+            accepted => { root.accepted(); }
+        }
+    }
+}

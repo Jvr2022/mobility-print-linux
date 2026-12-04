@@ -1,0 +1,316 @@
+import { HorizontalDivider, Icon, IconButton, MaterialPalette, MaterialText, MaterialTypography,
+    ScrollView, StateLayerArea, TextButton, TonalButton } from "@material";
+import { Notice, NoticeKind, SectionTitle, StatusPill, SupportingText, SymbolTile } from "common.slint";
+
+export struct PrinterRow {
+    name: string,
+    description: string,
+    subtitle: string,
+}
+
+export struct JobRow {
+    id: int,
+    title: string,
+    status: string,
+    needs_password: bool,
+}
+
+component PrinterTile inherits Rectangle {
+    in property <PrinterRow> printer;
+    in property <bool> selected;
+    in property <bool> enabled;
+    callback clicked;
+    border-radius: 12px;
+    background: root.selected ? MaterialPalette.secondary_container : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.printer.description;
+    accessible-description: root.printer.subtitle;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: interaction;
+
+    interaction := StateLayerArea {
+        border_radius: root.border-radius;
+        enabled: root.enabled;
+        color: MaterialPalette.on_surface;
+        tooltip: printer_label.preferred-width > printer_label.width ? root.printer.description : "";
+        tooltip_offset: root.height;
+        clicked => { root.clicked(); }
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("icons/print.svg");
+                    colorize: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 3px;
+                printer_label := MaterialText {
+                    text: root.printer.description;
+                    style: MaterialTypography.title_small;
+                    overflow: elide;
+                    color: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface;
+                }
+                if root.printer.subtitle != "" : MaterialText {
+                    text: root.printer.subtitle;
+                    style: MaterialTypography.body_small;
+                    overflow: elide;
+                    color: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+                }
+            }
+        }
+    }
+}
+
+component JobListItem {
+    in property <JobRow> job;
+    in property <bool> separated;
+    in property <bool> enabled;
+    callback cancel_job;
+    callback sign_in;
+
+    VerticalLayout {
+        if root.separated : HorizontalDivider {}
+
+        HorizontalLayout {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            spacing: 10px;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("icons/description.svg");
+                    colorize: MaterialPalette.on_surface_variant;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 3px;
+                MaterialText {
+                    text: root.job.title;
+                    style: MaterialTypography.title_small;
+                    wrap: word-wrap;
+                    overflow: clip;
+                }
+                SupportingText { text: root.job.status; }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 4px;
+                    TextButton {
+                        text: "Cancel job";
+                        enabled: root.enabled;
+                        clicked => { root.cancel_job(); }
+                    }
+                    if root.job.needs_password : TonalButton {
+                        text: "Sign in";
+                        enabled: root.enabled;
+                        clicked => { root.sign_in(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PrinterManager {
+    in property <[PrinterRow]> printers;
+    in property <[JobRow]> jobs;
+    in property <string> selected_name;
+    in property <string> selected_description;
+    in property <string> selected_status;
+    in property <bool> selected_active;
+    in property <bool> selected_default;
+    in property <bool> selected_paused;
+    in property <bool> selected_accepting;
+    in property <bool> busy;
+    in property <bool> loaded;
+    in property <string> test_notice;
+    in property <NoticeKind> test_kind;
+    callback select_printer(string);
+    callback make_default;
+    callback toggle_pause;
+    callback remove_printer;
+    callback test_page;
+    callback sign_in(int);
+    callback cancel_job(int);
+
+    if root.printers.length == 0 : VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: center;
+            SymbolTile { icon: @image-url("icons/print.svg"); emphasized: true; size: 48px; }
+        }
+        SectionTitle {
+            text: root.loaded ? "No printers installed" : "Looking up your printers…";
+            horizontal-alignment: center;
+        }
+        if root.loaded : SupportingText {
+            text: "Add a printer using the setup link from your school or organization.";
+            horizontal-alignment: center;
+        }
+    }
+
+    if root.printers.length > 0 : HorizontalLayout {
+        spacing: 16px;
+
+        Rectangle {
+            width: root.width < 720px ? 196px : 232px;
+            border-radius: 20px;
+            background: MaterialPalette.surface_container_low;
+            clip: true;
+
+            VerticalLayout {
+                padding: 8px;
+                spacing: 6px;
+                VerticalLayout {
+                    padding-left: 12px;
+                    padding-top: 9px;
+                    padding-bottom: 4px;
+                    SectionTitle { text: "Printers"; }
+                }
+
+                printer_scroll := ScrollView {
+                    horizontal_scrollbar_policy: always_off;
+                    content_width: self.visible_width;
+                    content_height: tiles.preferred-height;
+                    tiles := VerticalLayout {
+                        width: printer_scroll.visible_width;
+                        alignment: start;
+                        spacing: 4px;
+                        for printer in root.printers : PrinterTile {
+                            printer: printer;
+                            selected: printer.name == root.selected_name;
+                            enabled: !root.busy;
+                            clicked => { root.select_printer(printer.name); }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 20px;
+            background: MaterialPalette.surface_container_lowest;
+            clip: true;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 4px;
+                        SectionTitle {
+                            text: root.selected_description;
+                            style: MaterialTypography.title_large;
+                            font-weight: 600;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            StatusPill { text: root.selected_status; highlighted: root.selected_active; }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        TonalButton {
+                            text: "Print test page";
+                            enabled: !root.busy && root.selected_accepting;
+                            clicked => { root.test_page(); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        options_anchor := Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            IconButton {
+                                icon: @image-url("icons/more_vert.svg");
+                                tooltip: "Printer options";
+                                enabled: !root.busy;
+                                clicked => { printer_options.show(); }
+                            }
+                            printer_options := PopupWindow {
+                                x: options_anchor.width - self.width;
+                                y: options_anchor.height + 4px;
+                                width: 194px;
+                                close_policy: close_on_click_outside;
+                                Rectangle {
+                                    border-radius: 12px;
+                                    border-width: 1px;
+                                    border-color: MaterialPalette.outline_variant;
+                                    background: MaterialPalette.surface_container_high;
+                                    VerticalLayout {
+                                        padding: 8px;
+                                        TextButton {
+                                            text: "Make default";
+                                            enabled: !root.selected_default;
+                                            clicked => { printer_options.close(); root.make_default(); }
+                                        }
+                                        TextButton {
+                                            text: root.selected_paused ? "Resume printer" : "Pause printer";
+                                            clicked => { printer_options.close(); root.toggle_pause(); }
+                                        }
+                                        TextButton {
+                                            text: "Remove printer";
+                                            clicked => { printer_options.close(); root.remove_printer(); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if root.test_notice != "" : Notice { message: root.test_notice; kind: root.test_kind; }
+
+                HorizontalDivider {}
+                SectionTitle { text: "Print jobs"; }
+
+                jobs_scroll := ScrollView {
+                    property <string> queue: root.selected_name;
+                    changed queue => { self.content_y = 0px; }
+                    horizontal_scrollbar_policy: always_off;
+                    content_width: self.visible_width;
+                    content_height: jobs_list.preferred-height;
+                    jobs_list := VerticalLayout {
+                        width: jobs_scroll.visible_width;
+                        alignment: start;
+                        spacing: 4px;
+                        if root.jobs.length == 0 : VerticalLayout {
+                            padding-top: 8px;
+                            spacing: 4px;
+                            MaterialText { text: "No active jobs"; style: MaterialTypography.title_small; }
+                            SupportingText { text: "Jobs for this printer appear here when you print."; }
+                        }
+                        for job[index] in root.jobs : JobListItem {
+                            job: job;
+                            separated: index > 0;
+                            enabled: !root.busy;
+                            cancel_job => { root.cancel_job(job.id); }
+                            sign_in => { root.sign_in(job.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

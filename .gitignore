@@ -1,0 +1,15 @@
+/target/
+/packaging/arch/pkg/
+/packaging/arch/src/
+/packaging/arch/*.pkg.tar.*
+/packaging/debian/*.deb
+/packaging/arch/mobility-print-linux-*.tar.gz
+/packaging/arch/*.log
+/dist/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx

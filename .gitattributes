@@ -1,0 +1,12 @@
+* text=auto
+*.sh text eol=lf
+PKGBUILD text eol=lf
+.SRCINFO text eol=lf
+
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/packaging/arch export-ignore
+
+# Preserve trailing blank lines in the upstream Material Components sources.
+/ui/vendor/** whitespace=-blank-at-eof

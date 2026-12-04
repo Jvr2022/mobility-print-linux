@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mobility Print Sign In
+Comment=Open a sign-in window when a Mobility Print job needs authentication
+Exec=/usr/bin/mobility-print watch-auth
+TryExec=/usr/bin/mobility-print
+Terminal=false

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mobility Print
+GenericName=Printers
+Comment=Manage printers and add school printers from a setup link
+Exec=/usr/bin/mobility-print gui %u
+Icon=org.mobility_print.Setup
+Terminal=false
+StartupWMClass=org.mobility_print.Setup
+Categories=Settings;HardwareSettings;Printing;
+MimeType=x-scheme-handler/mobility-print;x-scheme-handler/mobilityprint;
+Keywords=print;school;PaperCut;Mobility Print;

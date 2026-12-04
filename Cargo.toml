@@ -1,0 +1,40 @@
+[package]
+name = "mobility-print-linux"
+version = "0.1.0"
+edition = "2024"
+default-run = "mobility-print"
+description = "Set up PaperCut Mobility Print queues on Linux with CUPS"
+authors = ["Joshua van Rijswijk <joshuavanrijswijk@outlook.com>"]
+license = "MIT"
+
+[[bin]]
+name = "mobility-print"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = { version = "2", features = ["serde"] }
+base64 = "0.22"
+libc = "0.2"
+tempfile = "3"
+zeroize = { version = "1", features = ["derive", "serde"] }
+gio = "0.21"
+slint = { version = "=1.18.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-18", "unstable-winit-030"] }
+bytes = "1"
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls-native-roots"] }
+rustls-native-certs = "0.8"
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "fs", "io-util", "macros"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webrtc = "0.14"
+uuid = { version = "1", features = ["v4"] }
+
+[build-dependencies]
+slint-build = "=1.18.1"
+
+[[bin]]
+name = "mobility-print-wizard"
+path = "src/bin/wizard.rs"

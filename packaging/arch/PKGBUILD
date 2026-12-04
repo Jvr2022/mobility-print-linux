@@ -1,0 +1,64 @@
+# Maintainer: Joshua van Rijswijk <joshuavanrijswijk@outlook.com>
+# SPDX-License-Identifier: 0BSD
+
+pkgname=mobility-print-linux
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Manage Linux printers and add PaperCut Mobility Print queues'
+arch=('x86_64')
+url='https://github.com/Jvr2022/mobility-print-linux'
+license=('MIT' 'Apache-2.0' 'LicenseRef-Slint-Royalty-free-2.0')
+depends=('ca-certificates' 'cups' 'curl' 'desktop-file-utils' 'fontconfig' 'glib2' 'glibc'
+         'hicolor-icon-theme' 'libcups'
+         'libgcc' 'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxkbcommon' 'libxkbcommon-x11' 'polkit'
+         'ttf-font' 'wayland' 'xdg-utils')
+makedepends=('cargo' 'pkgconf')
+optdepends=('avahi: local network printer discovery'
+            'nss-mdns: resolve .local names with Avahi')
+# Rust's linker cannot read the GCC LTO objects built by ring.
+options=('!debug' '!lto')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('f7f6fa95b00918924e591b378cf8f99c4a9dae3c5e1aeb44b6a8eb78d7bd9e99')
+
+prepare() {
+    cd "$pkgname-$pkgver"
+    cargo fetch --locked --target host-tuple
+    # Release archives use fixed timestamps, so Cargo can otherwise reuse old UI output.
+    cargo clean --frozen --release --package "$pkgname" --target host-tuple --target-dir "$srcdir/target"
+}
+
+build() {
+    cd "$pkgname-$pkgver"
+    local -x CARGO_TARGET_DIR="$srcdir/target"
+    cargo build --frozen --release --target host-tuple --bin mobility-print
+    # Slint's generated Rust retains source locations in the wizard binary.
+    cargo rustc --frozen --release --target host-tuple --bin mobility-print-wizard -- \
+        --remap-path-prefix="$srcdir=/usr/src/$pkgname"
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    CARGO_TARGET_DIR="$srcdir/target" cargo test --frozen --release --target host-tuple
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    local binaries="$srcdir/target/$CARCH-unknown-linux-gnu/release"
+    local licenses="$pkgdir/usr/share/licenses/$pkgname"
+
+    install -Dm755 "$binaries/mobility-print" "$pkgdir/usr/bin/mobility-print"
+    install -Dm700 "$binaries/mobility-print" "$pkgdir/usr/lib/cups/backend/mobility"
+    install -Dm755 "$binaries/mobility-print-wizard" "$pkgdir/usr/lib/mobility-print-linux/wizard"
+    install -Dm644 packaging/org.mobility_print.Setup.desktop \
+        "$pkgdir/usr/share/applications/org.mobility_print.Setup.desktop"
+    install -Dm644 docs/images/logo.svg \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.mobility_print.Setup.svg"
+    install -Dm644 packaging/mobility-print-auth.desktop \
+        "$pkgdir/etc/xdg/autostart/mobility-print-auth.desktop"
+    install -Dm644 packaging/mobility-print-auth.service \
+        "$pkgdir/usr/lib/systemd/user/mobility-print-auth.service"
+    install -Dm644 LICENSE "$licenses/LICENSE"
+    install -Dm644 ui/vendor/LICENSE-Slint.md "$licenses/Slint.md"
+    install -Dm644 ui/vendor/material-1.1.0/LICENSE.md "$licenses/Slint-Material.md"
+    install -Dm644 ui/icons/LICENSE "$licenses/Material-Icons.txt"
+}

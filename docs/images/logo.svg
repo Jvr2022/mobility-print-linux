@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Mobility Print for Linux</title>
+  <desc id="description">A folded paper plane on a four-sided cookie shape.</desc>
+  <!-- Four-sided cookie silhouette inspired by Material 3 Expressive. -->
+  <path class="container" fill="#d8e2ff"
+        d="M64 13C73 13 79 7 92 7c17 0 29 12 29 29 0 13-6 19-6 28s6 15 6 28
+           c0 17-12 29-29 29-13 0-19-6-28-6s-15 6-28 6C19 121 7 109 7 92
+           c0-13 6-19 6-28S7 49 7 36C7 19 19 7 36 7c13 0 19 6 28 6Z"/>
+  <!-- Paper Plane Tilt (Fill) from Phosphor Icons. -->
+  <path class="symbol" color="#001a42" fill="currentColor"
+        transform="translate(26 22) scale(.31)"
+        d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51
+           q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58
+           l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77
+           L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"/>
+</svg>
+<!--
+Paper Plane Tilt (Fill)
+https://github.com/phosphor-icons/core/blob/main/assets/fill/paper-plane-tilt-fill.svg
+
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->

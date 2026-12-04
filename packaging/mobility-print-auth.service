@@ -1,0 +1,9 @@
+[Unit]
+Description=Mobility Print job sign-in
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/bin/mobility-print watch-auth
+Restart=on-failure
+RestartSec=5s

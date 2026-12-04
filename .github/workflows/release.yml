@@ -1,0 +1,65 @@
+name: Release assets
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RELEASE_DIR: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Create the source archive
+        run: |
+          version=$(sed -n 's/^version = "\([0-9][0-9.]*\)"$/\1/p' Cargo.toml)
+          arch_version=$(sed -n 's/^[[:space:]]*pkgver = //p' packaging/arch/.SRCINFO)
+          if [[ $GITHUB_REF_NAME != "v$version" || $arch_version != "$version" ]]; then
+            echo 'The release tag, Cargo.toml, and Arch recipe must use the same version.' >&2
+            exit 1
+          fi
+          packaging/source-archive.sh "$RELEASE_DIR"
+      - name: Build the Arch package
+        run: |
+          arch_dir="$RUNNER_TEMP/arch"
+          mkdir "$arch_dir"
+          cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO "$RELEASE_DIR"/*.tar.gz "$arch_dir"
+          docker build --build-arg "BUILDER_UID=$(id -u)" -t mobility-print-arch packaging/arch
+          packager=$(sed -n 's/^# Maintainer: //p' "$arch_dir/PKGBUILD")
+          docker run --rm --env "PACKAGER=$packager" -v "$arch_dir:/build" mobility-print-arch bash -ec '
+            makepkg --printsrcinfo | diff -u .SRCINFO -
+            makepkg --syncdeps --noconfirm
+          '
+          cp "$arch_dir"/*.pkg.tar.zst "$RELEASE_DIR"
+      - name: Build the Debian package
+        run: |
+          docker build -t mobility-print-debian packaging/debian
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src:ro" \
+            -v "$RELEASE_DIR:/out" mobility-print-debian packaging/debian/build.sh /out
+      - name: Generate checksums
+        working-directory: ${{ env.RELEASE_DIR }}
+        run: sha256sum -- *.tar.gz *.pkg.tar.zst *.deb > SHA256SUMS
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: mobility-print-linux-${{ github.ref_name }}-x86_64
+          path: ${{ env.RELEASE_DIR }}/*
+          if-no-files-found: error
+      - name: Stage the AUR submission files
+        run: |
+          mkdir "$RUNNER_TEMP/aur"
+          cp packaging/arch/PKGBUILD packaging/arch/.SRCINFO packaging/arch/LICENSE "$RUNNER_TEMP/aur/"
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: mobility-print-linux-${{ github.ref_name }}-aur
+          path: ${{ runner.temp }}/aur/
+          include-hidden-files: true
+          if-no-files-found: error

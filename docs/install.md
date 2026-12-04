@@ -16,16 +16,10 @@
 
 ## Arch Linux
 
-### Install from the AUR
+### ~~Install from the AUR~~
 
-> [!NOTE]
+> [!CAUTION]
 > AUR installation is currently unavailable for Mobility Print. We’ll submit the package once AUR account registration reopens. In the meantime, [install the Arch package file](#install-an-arch-package-file).
-
-```sh
-yay -S mobility-print-linux
-```
-
-If you use `paru`, run `paru -S mobility-print-linux`.
 
 ### Install an Arch package file
 
